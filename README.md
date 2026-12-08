@@ -5,6 +5,8 @@
 
 Predicts whether a retail customer will buy again within the next **30 days**, so a store can send loyalty rewards to likely returners and win-back offers to customers who are drifting away.
 
+**Live demo:** https://repeat-purchase-predictor.vercel.app
+
 ## Results
 
 Seven classifiers were compared in one scikit-learn pipeline with stratified 5-fold cross-validation on 4,000 training customers, then evaluated on 1,000 held-out customers.
@@ -50,7 +52,7 @@ generate data → clean → engineer features → 7 models (5-fold CV) → tune 
 Requires Python 3.10+.
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 python -m repeat_purchase.train      # ~30 s: trains, evaluates, writes figures/metrics, saves the model
 python -m repeat_purchase.predict    # scores data/sample_customers.csv
@@ -70,10 +72,26 @@ customer_id  repeat_probability  will_repeat         recommended_action
        N003              0.9307            1    Loyalty reward / upsell
 ```
 
-## Dashboard
+## Web app
 
 ```bash
-streamlit run app.py
+uvicorn main:app --reload    # open http://127.0.0.1:8000
+```
+
+A FastAPI backend (`main.py`) and a single-page front end (`web/index.html`), also deployed on Vercel:
+
+- **Score a customer** – presets or your own values give the repeat-purchase probability, the suggested campaign and the factors that pushed it up or down; a slider sets the decision threshold.
+- **Score a list** – score the sample customers or upload a CSV, then download the scored file.
+- **Model performance** – final metrics and the seven-model comparison.
+
+API: `POST /api/predict`, `GET /api/sample`, `POST /api/score-csv`, `GET /api/summary` (interactive docs at `/docs`).
+
+The trained model file isn't committed, so on a fresh deploy `repeat_purchase/serve.py` refits the final Logistic Regression from the same reproducible data, split and tuned parameters (a few seconds, and it reproduces the reported scores). `requirements.txt` holds only what the web app needs; `requirements-dev.txt` adds training, plotting, Streamlit and test tools.
+
+## Streamlit dashboard
+
+```bash
+streamlit run streamlit_app.py
 ```
 
 Opens an interactive dashboard at http://localhost:8501 with three tabs:
@@ -87,7 +105,9 @@ A sidebar slider sets the decision threshold, so you can trade extra offers for 
 ## Project structure
 
 ```
-├── app.py             # Streamlit dashboard
+├── main.py            # FastAPI web app / API (deployed on Vercel)
+├── web/index.html     # web app front end
+├── streamlit_app.py   # Streamlit dashboard
 ├── repeat_purchase/
 │   ├── config.py      # seed, feature lists, paths
 │   ├── data.py        # data generator, cleaning, feature engineering
@@ -95,6 +115,7 @@ A sidebar slider sets the decision threshold, so you can trade extra offers for 
 │   ├── plots.py       # EDA and evaluation figures
 │   ├── train.py       # end-to-end training pipeline (CLI)
 │   ├── predict.py     # batch scoring (CLI)
+│   ├── serve.py       # loads or refits the final model for the web app
 │   └── explain.py     # per-customer feature contributions
 ├── data/sample_customers.csv
 ├── reports/
@@ -106,7 +127,7 @@ A sidebar slider sets the decision threshold, so you can trade extra offers for 
 
 ## Tech stack
 
-Python · NumPy · Pandas · scikit-learn · Matplotlib · Seaborn · Streamlit · Altair · joblib · pytest
+Python · NumPy · Pandas · scikit-learn · FastAPI · Matplotlib · Seaborn · Streamlit · Altair · joblib · pytest · Vercel
 
 ## Future work
 

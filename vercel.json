@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "main.py": {
+      "includeFiles": "{web/**,repeat_purchase/**,reports/metrics/**,data/sample_customers.csv}",
+      "maxDuration": 30
+    }
+  }
+}

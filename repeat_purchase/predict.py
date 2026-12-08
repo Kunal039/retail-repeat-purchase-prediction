@@ -15,6 +15,16 @@ from .config import DATA_DIR, DECISION_THRESHOLD, INPUT_COLUMNS, MODEL_PATH
 from .data import engineer
 
 
+# "None" is a real membership level, so it must not be parsed as a missing value
+# (pandas does that by default). Genuinely empty cells are still treated as missing.
+NA_VALUES = ["", "NA", "N/A", "NaN", "nan", "null", "NULL"]
+
+
+def read_customers(source) -> pd.DataFrame:
+    """Read a customer CSV, keeping the "None" membership level as text."""
+    return pd.read_csv(source, keep_default_na=False, na_values=NA_VALUES)
+
+
 def load_model(path: Path = MODEL_PATH):
     if not Path(path).exists():
         raise SystemExit(f"Model not found at {path}. Train it first: python -m repeat_purchase.train")
@@ -43,7 +53,7 @@ def main():
     ap.add_argument("--threshold", type=float, default=DECISION_THRESHOLD)
     args = ap.parse_args()
 
-    scored = score(pd.read_csv(args.input), threshold=args.threshold)
+    scored = score(read_customers(args.input), threshold=args.threshold)
     cols = [c for c in ("customer_id",) if c in scored.columns] + \
            ["repeat_probability", "will_repeat", "recommended_action"]
     with pd.option_context("display.width", 120):

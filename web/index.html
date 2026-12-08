@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Repeat-Purchase Predictor</title>
+<meta name="description" content="Estimate whether a retail customer will buy again within 30 days, see why, and pick the right campaign." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #f5f0e6; --paper-2: #ece5d6; --card: #fffcf5; --ink: #1d1b17; --soft: #5a554b;
+    --line: #ddd4c2; --green: #1f3d36; --accent: #c4532d; --pos: #2f7a4d; --neg: #b3402a;
+    --serif: "Source Serif 4", Georgia, serif; --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+  a { color: inherit; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+  header { background: var(--green); color: var(--paper); padding: 46px 0 40px; }
+  .kicker { font-family: var(--mono); font-size: 13px; color: #e9b9a4; margin: 0 0 10px; }
+  header h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; }
+  header h1 em { font-style: italic; font-weight: 500; color: #f0a585; }
+  header p.sub { max-width: 640px; color: rgba(245,240,230,.82); margin: 14px 0 18px; font-size: 17px; }
+  .toplinks { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
+  .toplinks a { color: rgba(245,240,230,.8); text-decoration: none; border-bottom: 1px solid rgba(245,240,230,.3); }
+  .toplinks a:hover { color: var(--paper); border-color: var(--accent); }
+
+  section { padding: 44px 0; }
+  section + section { border-top: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--soft); margin: 0 0 6px; }
+  .eyebrow span { color: var(--accent); }
+  h2 { font-size: 28px; margin-bottom: 8px; }
+  .lede { color: var(--soft); margin: 0 0 24px; max-width: 680px; }
+
+  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+
+  form .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  label { display: block; font-size: 13.5px; font-weight: 500; }
+  label small { color: var(--soft); font-weight: 400; }
+  select, input[type=number] {
+    width: 100%; margin-top: 5px; padding: 8px 10px; font: inherit; font-size: 15px;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+  }
+  select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .btn { font: inherit; font-weight: 500; padding: 11px 22px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; cursor: pointer; box-shadow: 0 3px 0 #8f3a1d; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
+
+  .threshold { display: flex; align-items: center; gap: 12px; font-size: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); }
+  .threshold input { flex: 1; accent-color: var(--accent); }
+  .threshold output { font-family: var(--mono); min-width: 40px; }
+
+  .result .prob { font-family: var(--serif); font-size: 64px; line-height: 1; margin: 6px 0 2px; }
+  .result .verdict { font-weight: 600; font-size: 17px; }
+  .meter { position: relative; height: 12px; background: var(--paper-2); border-radius: 999px; margin: 18px 0 6px; overflow: visible; }
+  .meter .fill { height: 100%; border-radius: 999px; background: var(--neg); width: 0; transition: width .5s ease, background .3s; }
+  .meter .mark { position: absolute; top: -5px; width: 2px; height: 22px; background: var(--ink); }
+  .meter-legend { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--soft); }
+  .action { margin: 18px 0 4px; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--paper); border-radius: 6px; font-size: 15px; }
+  .drivers { list-style: none; padding: 0; margin: 18px 0 0; }
+  .drivers li { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13.5px; padding: 5px 0; }
+  .bar-track { position: relative; height: 10px; }
+  .bar-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+  .bar { position: absolute; top: 0; height: 100%; border-radius: 3px; }
+  .placeholder { color: var(--soft); font-style: italic; font-family: var(--serif); font-size: 18px; }
+  .err { color: var(--neg); font-size: 14px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-family: var(--mono); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  tr.best td { font-weight: 600; }
+  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; }
+  .pill.yes { background: #dcefe2; color: #1f5a36; } .pill.no { background: #f6ddd4; color: #8a3519; }
+  .upload { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .upload input[type=file] { font: inherit; font-size: 14px; }
+  .note { font-size: 13.5px; color: var(--soft); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .stat { border-top: 3px solid var(--ink); padding-top: 10px; }
+  .stat b { display: block; font-family: var(--serif); font-size: 32px; font-weight: 500; color: var(--accent); line-height: 1.1; }
+  .stat span { font-size: 13.5px; color: var(--soft); }
+  footer { padding: 28px 0 40px; color: var(--soft); font-size: 13.5px; border-top: 1px solid var(--line); }
+
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    form .fields { grid-template-columns: 1fr; }
+    .drivers li { grid-template-columns: 120px 1fr; }
+    .result .prob { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="kicker">Machine learning · scikit-learn · FastAPI</p>
+    <h1>Will this customer <em>come back</em> in 30 days?</h1>
+    <p class="sub">A logistic-regression model trained on 4,000 retail customers estimates the chance of a repeat purchase, shows what drives it, and suggests a loyalty reward or a win-back offer.</p>
+    <p class="toplinks">
+      <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">Code on GitHub ↗</a>
+      <a href="https://kunal-mittal-portfolio.vercel.app" target="_blank" rel="noreferrer">Kunal Mittal's portfolio ↗</a>
+      <a href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
+    </p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <p class="eyebrow"><span>01</span> Score a customer</p>
+    <h2>Try a customer</h2>
+    <p class="lede">Start from a preset or fill in your own numbers. The prediction updates when you press <em>Predict</em>.</p>
+
+    <div class="grid">
+      <form id="form" class="card" novalidate>
+        <div class="presets">
+          <button type="button" class="chip" data-preset="loyal">Loyal regular</button>
+          <button type="button" class="chip" data-preset="drifting">Drifting away</button>
+          <button type="button" class="chip" data-preset="new">Occasional shopper</button>
+        </div>
+        <div class="fields">
+          <label>Age <input type="number" name="age" min="18" max="100" required /></label>
+          <label>Gender
+            <select name="gender"><option>Female</option><option>Male</option></select></label>
+          <label>City tier
+            <select name="city_tier"><option>Tier-1</option><option>Tier-2</option><option>Tier-3</option></select></label>
+          <label>Shopping channel
+            <select name="channel"><option>In-store</option><option>Online</option><option>Both</option></select></label>
+          <label>Membership
+            <select name="membership"><option>None</option><option>Silver</option><option>Gold</option></select></label>
+          <label>Visits per month <input type="number" name="visits_per_month" min="0" max="60" step="0.1" required /></label>
+          <label>Average basket value <small>(₹)</small> <input type="number" name="avg_basket_value" min="0" step="10" required /></label>
+          <label>Days since last purchase <small>(1–180)</small> <input type="number" name="days_since_last_purchase" min="1" max="180" required /></label>
+          <label>Discount usage <small>(%)</small> <input type="number" name="discount_usage_pct" min="0" max="100" step="0.1" required /></label>
+          <label>Satisfaction <small>(1–5)</small>
+            <select name="satisfaction_rating"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+          <label>Complaints in last 6 months <input type="number" name="complaints_last_6m" min="0" max="50" required /></label>
+        </div>
+        <div class="threshold">
+          <span>Decision threshold</span>
+          <input type="range" id="threshold" min="0.1" max="0.9" step="0.05" value="0.5" />
+          <output id="thresholdOut">0.50</output>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Predict</button>
+          <span id="formErr" class="err"></span>
+        </div>
+      </form>
+
+      <div class="card result" id="result" aria-live="polite">
+        <p class="eyebrow">Prediction</p>
+        <p class="placeholder" id="placeholder">Pick a preset or press Predict to see the result.</p>
+        <div id="output" hidden>
+          <div class="prob" id="prob">–</div>
+          <div class="verdict" id="verdict"></div>
+          <div class="meter"><div class="fill" id="fill"></div><div class="mark" id="mark"></div></div>
+          <div class="meter-legend"><span>0%</span><span id="markLabel">threshold</span><span>100%</span></div>
+          <div class="action" id="action"></div>
+          <p class="eyebrow" style="margin-top:22px">What drove it</p>
+          <ul class="drivers" id="drivers"></ul>
+          <p class="note">Bars show each feature's push on the model's log-odds: <span style="color:var(--pos)">green raises</span>, <span style="color:var(--neg)">red lowers</span> the chance.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow"><span>02</span> Score a list</p>
+    <h2>Score many customers at once</h2>
+    <p class="lede">Load the five example customers, or upload your own CSV with the columns
+      <code>age, gender, city_tier, channel, membership, visits_per_month, avg_basket_value, days_since_last_purchase, discount_usage_pct, satisfaction_rating, complaints_last_6m</code>
+      (an optional <code>customer_id</code> is kept).</p>
+    <div class="upload">
+      <button class="btn ghost" id="loadSample" type="button">Load sample customers</button>
+      <input type="file" id="csv" accept=".csv,text/csv" />
+      <button class="btn ghost" id="download" type="button" hidden>Download scored CSV</button>
+      <span id="batchErr" class="err"></span>
+    </div>
+    <div class="tablewrap" id="batchWrap" hidden><table id="batch"></table></div>
+  </section>
+
+  <section>
+    <p class="eyebrow"><span>03</span> How good is it</p>
+    <h2>Model performance</h2>
+    <p class="lede">Seven classifiers were compared with stratified 5-fold cross-validation, then scored on 1,000 held-out customers. Logistic Regression ranked first and was tuned for recall, since only about a third of customers return.</p>
+    <div class="stats" id="stats"></div>
+    <div class="tablewrap"><table id="models"></table></div>
+    <p class="note" style="margin-top:14px">The training data is a reproducible synthetic dataset of 5,000 customers (no real customer data or personal information).</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Built by Kunal Mittal · <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">Source</a></div>
+</footer>
+
+<script>
+const PRESETS = {
+  loyal:    { age: 34, gender: "Female", city_tier: "Tier-1", channel: "Both", membership: "Gold", visits_per_month: 6, avg_basket_value: 2200, days_since_last_purchase: 6, discount_usage_pct: 30, satisfaction_rating: 5, complaints_last_6m: 0 },
+  drifting: { age: 47, gender: "Male", city_tier: "Tier-2", channel: "In-store", membership: "None", visits_per_month: 0.8, avg_basket_value: 950, days_since_last_purchase: 140, discount_usage_pct: 10, satisfaction_rating: 2, complaints_last_6m: 2 },
+  new:      { age: 26, gender: "Female", city_tier: "Tier-3", channel: "Online", membership: "Silver", visits_per_month: 2.2, avg_basket_value: 1300, days_since_last_purchase: 45, discount_usage_pct: 40, satisfaction_rating: 3, complaints_last_6m: 0 },
+};
+const NUMERIC = ["age","visits_per_month","avg_basket_value","days_since_last_purchase","discount_usage_pct","satisfaction_rating","complaints_last_6m"];
+const form = document.getElementById("form");
+const thr = document.getElementById("threshold");
+const $ = (id) => document.getElementById(id);
+const pct = (p) => (p * 100).toFixed(1) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let lastRows = null;
+let lastSource = null; // "sample" or the uploaded File, so a threshold change rescores the same list
+
+function fill(p) { for (const [k, v] of Object.entries(p)) form.elements[k].value = v; }
+
+function readForm() {
+  const data = {};
+  for (const el of form.querySelectorAll("input[name], select[name]")) {
+    data[el.name] = NUMERIC.includes(el.name) ? Number(el.value) : el.value;
+  }
+  return data;
+}
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const d = body.detail;
+    throw new Error(Array.isArray(d) ? d.map((e) => `${e.loc.at(-1)}: ${e.msg}`).join("; ") : d || res.statusText);
+  }
+  return body;
+}
+
+async function predict() {
+  $("formErr").textContent = "";
+  if (!form.checkValidity()) { $("formErr").textContent = "Please check the highlighted fields."; form.reportValidity(); return; }
+  try {
+    const r = await api(`/api/predict?threshold=${thr.value}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(readForm()),
+    });
+    $("placeholder").hidden = true; $("output").hidden = false;
+    $("prob").textContent = pct(r.repeat_probability);
+    $("verdict").textContent = r.will_repeat ? "Likely to buy again" : "Unlikely to buy again";
+    $("verdict").style.color = r.will_repeat ? "var(--pos)" : "var(--neg)";
+    $("fill").style.width = pct(r.repeat_probability);
+    $("fill").style.background = r.will_repeat ? "var(--pos)" : "var(--neg)";
+    $("mark").style.left = `calc(${r.threshold * 100}% - 1px)`;
+    $("markLabel").textContent = `threshold ${Math.round(r.threshold * 100)}%`;
+    $("action").innerHTML = `<strong>Suggested:</strong> ${esc(r.recommended_action)}`;
+    const max = Math.max(...r.drivers.map((d) => Math.abs(d.contribution)), 0.0001);
+    $("drivers").innerHTML = r.drivers.map((d) => {
+      const w = (Math.abs(d.contribution) / max) * 50;
+      const pos = d.contribution > 0;
+      const style = pos ? `left:50%;width:${w}%;background:var(--pos)` : `right:50%;width:${w}%;background:var(--neg)`;
+      return `<li><span>${esc(d.label)}</span><span class="bar-track"><span class="bar" style="${style}"></span></span></li>`;
+    }).join("");
+  } catch (e) { $("formErr").textContent = e.message; }
+}
+
+function renderBatch(rows) {
+  lastRows = rows;
+  const cols = ["customer_id", "age", "membership", "visits_per_month", "days_since_last_purchase", "satisfaction_rating"].filter((c) => rows.length && c in rows[0]);
+  const head = cols.map((c) => `<th${c === "customer_id" || c === "membership" ? "" : ' class="num"'}>${esc(c.replaceAll("_", " "))}</th>`).join("")
+    + `<th class="num">chance</th><th>prediction</th><th>action</th>`;
+  const body = rows.map((r) => "<tr>" + cols.map((c) => `<td${c === "customer_id" || c === "membership" ? "" : ' class="num"'}>${esc(r[c])}</td>`).join("")
+    + `<td class="num">${pct(r.repeat_probability)}</td><td><span class="pill ${r.will_repeat ? "yes" : "no"}">${r.will_repeat ? "Repeat" : "No repeat"}</span></td><td>${esc(r.recommended_action)}</td></tr>`).join("");
+  $("batch").innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  $("batchWrap").hidden = false; $("download").hidden = !rows.length;
+}
+
+async function loadSample() {
+  $("batchErr").textContent = "";
+  try { renderBatch((await api(`/api/sample?threshold=${thr.value}`)).rows); lastSource = "sample"; } catch (e) { $("batchErr").textContent = e.message; }
+}
+
+async function upload(file) {
+  $("batchErr").textContent = "";
+  const fd = new FormData(); fd.append("file", file);
+  try { renderBatch((await api(`/api/score-csv?threshold=${thr.value}`, { method: "POST", body: fd })).rows); lastSource = file; }
+  catch (e) { $("batchErr").textContent = e.message; }
+}
+
+function downloadCsv() {
+  if (!lastRows?.length) return;
+  const cols = Object.keys(lastRows[0]);
+  const cell = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+  const csv = [cols.join(","), ...lastRows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "scored_customers.csv" });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+async function loadSummary() {
+  try {
+    const s = await api("/api/summary");
+    if (s.final) {
+      $("stats").innerHTML = [["ROC-AUC", s.final["ROC-AUC"].toFixed(2)], ["Recall (repeat buyers)", s.final.Recall.toFixed(2)],
+        ["F1-score", s.final["F1-Score"].toFixed(2)], ["Accuracy", s.final.Accuracy.toFixed(3)]]
+        .map(([l, v]) => `<div class="stat"><b>${v}</b><span>${l} · final model</span></div>`).join("");
+    }
+    const rows = [...s.results].sort((a, b) => b["ROC-AUC"] - a["ROC-AUC"]);
+    $("models").innerHTML = `<thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">F1</th><th class="num">Test ROC-AUC</th><th class="num">CV ROC-AUC</th></tr></thead><tbody>`
+      + rows.map((r, i) => `<tr class="${i === 0 ? "best" : ""}"><td>${esc(r.Model)}</td><td class="num">${r.Accuracy.toFixed(3)}</td><td class="num">${r["F1-Score"].toFixed(3)}</td><td class="num">${r["ROC-AUC"].toFixed(3)}</td><td class="num">${r["CV ROC-AUC"].toFixed(3)}</td></tr>`).join("") + "</tbody>";
+  } catch (e) { $("models").innerHTML = `<tr><td class="err">Could not load model results: ${esc(e.message)}</td></tr>`; }
+}
+
+form.addEventListener("submit", (e) => { e.preventDefault(); predict(); });
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { fill(PRESETS[b.dataset.preset]); predict(); }));
+thr.addEventListener("input", () => { $("thresholdOut").textContent = Number(thr.value).toFixed(2); });
+thr.addEventListener("change", () => { if (!$("output").hidden) predict(); if (lastSource === "sample") loadSample(); else if (lastSource) upload(lastSource); });
+$("loadSample").addEventListener("click", loadSample);
+$("csv").addEventListener("change", (e) => e.target.files[0] && upload(e.target.files[0]));
+$("download").addEventListener("click", downloadCsv);
+
+fill(PRESETS.loyal);
+loadSummary();
+</script>
+</body>
+</html>

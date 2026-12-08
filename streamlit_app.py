@@ -1,6 +1,6 @@
 """Streamlit dashboard for the repeat-purchase model.
 
-    streamlit run app.py
+    streamlit run streamlit_app.py
 """
 import json
 
@@ -11,7 +11,7 @@ import streamlit as st
 from repeat_purchase.config import (DATA_DIR, DECISION_THRESHOLD, FIGURES_DIR, INPUT_COLUMNS,
                                     METRICS_DIR, MODEL_PATH)
 from repeat_purchase.explain import contributions
-from repeat_purchase.predict import score
+from repeat_purchase.predict import read_customers, score
 
 st.set_page_config(page_title="Repeat-Purchase Predictor", page_icon="🛒", layout="wide")
 
@@ -36,7 +36,7 @@ def get_summary():
 
 @st.cache_data
 def sample_customers():
-    return pd.read_csv(DATA_DIR / "sample_customers.csv")
+    return read_customers(DATA_DIR / "sample_customers.csv")
 
 
 model = get_model()
@@ -129,7 +129,7 @@ with tab_batch:
 
     batch = None
     if uploaded is not None and not use_sample:
-        batch = pd.read_csv(uploaded)
+        batch = read_customers(uploaded)
     elif use_sample:
         batch = sample_customers()
 

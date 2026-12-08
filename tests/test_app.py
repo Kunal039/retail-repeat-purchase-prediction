@@ -9,7 +9,7 @@ from repeat_purchase.data import CustomerDataGenerator, clean, engineer
 from repeat_purchase.models import make_pipeline
 
 AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
-APP = str(Path(__file__).resolve().parent.parent / "app.py")
+APP = str(Path(__file__).resolve().parent.parent / "streamlit_app.py")
 
 
 @pytest.fixture(scope="module")
