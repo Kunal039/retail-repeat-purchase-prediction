@@ -6,113 +6,152 @@
 <title>Repeat-Purchase Predictor</title>
 <meta name="description" content="Estimate whether a retail customer will buy again within 30 days, see why, and pick the right campaign." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --paper: #f5f0e6; --paper-2: #ece5d6; --card: #fffcf5; --ink: #1d1b17; --soft: #5a554b;
-    --line: #ddd4c2; --green: #1f3d36; --accent: #c4532d; --pos: #2f7a4d; --neg: #b3402a;
-    --serif: "Source Serif 4", Georgia, serif; --sans: "IBM Plex Sans", system-ui, sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --bg: #eef1f4; --surface: #ffffff; --ink: #142033; --soft: #5b6676; --line: #d7dde4;
+    --navy: #142033; --accent: #f2b134; --pos: #1e7a46; --neg: #c0392b;
+    --sans: "Public Sans", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
   a { color: inherit; }
-  h1, h2, h3 { font-family: var(--serif); font-weight: 600; margin: 0; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+  h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+  code { font-family: var(--mono); font-size: .9em; background: #e3e8ee; padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 22px; }
 
-  header { background: var(--green); color: var(--paper); padding: 46px 0 40px; }
-  .kicker { font-family: var(--mono); font-size: 13px; color: #e9b9a4; margin: 0 0 10px; }
-  header h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.1; }
-  header h1 em { font-style: italic; font-weight: 500; color: #f0a585; }
-  header p.sub { max-width: 640px; color: rgba(245,240,230,.82); margin: 14px 0 18px; font-size: 17px; }
-  .toplinks { display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; }
-  .toplinks a { color: rgba(245,240,230,.8); text-decoration: none; border-bottom: 1px solid rgba(245,240,230,.3); }
-  .toplinks a:hover { color: var(--paper); border-color: var(--accent); }
+  /* top bar + intro */
+  .topbar { background: var(--navy); color: #fff; }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.01em; }
+  .logo-mark { width: 26px; height: 26px; border-radius: 6px; background: var(--accent); color: var(--navy);
+    display: grid; place-items: center; font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  .toplinks { display: flex; gap: 18px; font-size: 14px; }
+  .toplinks a { color: #c9d2de; text-decoration: none; }
+  .toplinks a:hover { color: #fff; }
 
-  section { padding: 44px 0; }
-  section + section { border-top: 1px solid var(--line); }
-  .eyebrow { font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--soft); margin: 0 0 6px; }
-  .eyebrow span { color: var(--accent); }
-  h2 { font-size: 28px; margin-bottom: 8px; }
-  .lede { color: var(--soft); margin: 0 0 24px; max-width: 680px; }
+  .intro { padding: 44px 22px 30px; display: grid; grid-template-columns: 1.3fr .7fr; gap: 36px; align-items: end; }
+  .tag { display: inline-block; font-family: var(--mono); font-size: 12.5px; background: var(--accent); color: var(--navy);
+    padding: 3px 10px; border-radius: 4px; margin-bottom: 14px; }
+  .intro h1 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.05; }
+  .intro h1 span { box-shadow: inset 0 -0.32em 0 rgba(242, 177, 52, .55); }
+  .intro p { color: var(--soft); font-size: 17px; margin: 14px 0 0; max-width: 600px; }
+  .intro-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .intro-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .intro-stats b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .intro-stats span { font-size: 12.5px; color: var(--soft); }
 
-  .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 28px; align-items: start; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  section { padding: 34px 0; }
+  .eyebrow { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 12.5px;
+    text-transform: uppercase; letter-spacing: .08em; color: var(--soft); margin: 0 0 8px; }
+  .eyebrow span { background: var(--navy); color: #fff; border-radius: 4px; padding: 1px 7px; }
+  h2 { font-size: 26px; margin-bottom: 6px; }
+  .lede { color: var(--soft); margin: 0 0 22px; max-width: 700px; }
 
-  form .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
-  label { display: block; font-size: 13.5px; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+
+  form .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: #2b3647; }
   label small { color: var(--soft); font-weight: 400; }
   select, input[type=number] {
-    width: 100%; margin-top: 5px; padding: 8px 10px; font: inherit; font-size: 15px;
-    background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
+    width: 100%; margin-top: 5px; padding: 9px 10px; font: inherit; font-size: 15px; font-weight: 400;
+    background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
   }
-  select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-  .chip { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
-  .chip:hover { border-color: var(--accent); color: var(--accent); }
-  .btn { font: inherit; font-weight: 500; padding: 11px 22px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; cursor: pointer; box-shadow: 0 3px 0 #8f3a1d; }
-  .btn:hover { transform: translateY(-1px); }
-  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); box-shadow: none; }
-  .actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
+  select:focus, input:focus { outline: 2px solid var(--navy); outline-offset: 1px; background: #fff; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .presets::before { content: "Presets"; font-family: var(--mono); font-size: 12px; color: var(--soft); align-self: center; margin-right: 4px; }
+  .chip { font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: #f7f9fb; cursor: pointer; color: var(--ink); }
+  .chip:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn { font: inherit; font-weight: 700; padding: 11px 24px; border-radius: 8px; border: 0; background: var(--navy); color: #fff; cursor: pointer; }
+  .btn:hover { background: #22324d; }
+  .btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover { border-color: var(--navy); }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
 
-  .threshold { display: flex; align-items: center; gap: 12px; font-size: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line); }
-  .threshold input { flex: 1; accent-color: var(--accent); }
+  .threshold { display: flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 600; margin-top: 18px; padding: 12px 14px; background: #f7f9fb; border-radius: 8px; }
+  .threshold input { flex: 1; accent-color: var(--navy); }
   .threshold output { font-family: var(--mono); min-width: 40px; }
 
-  .result .prob { font-family: var(--serif); font-size: 64px; line-height: 1; margin: 6px 0 2px; }
-  .result .verdict { font-weight: 600; font-size: 17px; }
-  .meter { position: relative; height: 12px; background: var(--paper-2); border-radius: 999px; margin: 18px 0 6px; overflow: visible; }
-  .meter .fill { height: 100%; border-radius: 999px; background: var(--neg); width: 0; transition: width .5s ease, background .3s; }
-  .meter .mark { position: absolute; top: -5px; width: 2px; height: 22px; background: var(--ink); }
-  .meter-legend { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--soft); }
-  .action { margin: 18px 0 4px; padding: 12px 14px; border-left: 4px solid var(--accent); background: var(--paper); border-radius: 6px; font-size: 15px; }
-  .drivers { list-style: none; padding: 0; margin: 18px 0 0; }
-  .drivers li { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; font-size: 13.5px; padding: 5px 0; }
-  .bar-track { position: relative; height: 10px; }
-  .bar-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
-  .bar { position: absolute; top: 0; height: 100%; border-radius: 3px; }
-  .placeholder { color: var(--soft); font-style: italic; font-family: var(--serif); font-size: 18px; }
+  /* prediction printed as a till receipt */
+  .receipt { position: relative; background: #fffdf6; border-radius: 4px 4px 0 0; padding: 24px 24px 30px;
+    font-family: var(--mono); box-shadow: 0 10px 24px rgba(20, 32, 51, .12); margin-bottom: 10px; }
+  .receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+    background: linear-gradient(-45deg, transparent 6px, #fffdf6 0) 0 0 / 12px 10px repeat-x,
+                linear-gradient(45deg, transparent 6px, #fffdf6 0) 0 0 / 12px 10px repeat-x; }
+  .receipt-head { display: flex; justify-content: space-between; font-size: 12px; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--soft); border-bottom: 1px dashed #b9c0c9; padding-bottom: 10px; margin-bottom: 14px; }
+  .result .prob { font-family: var(--sans); font-weight: 800; font-size: 62px; letter-spacing: -0.03em; line-height: 1; margin: 4px 0; }
+  .result .verdict { font-weight: 500; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; }
+  .meter { position: relative; height: 10px; background: #e8ebef; border-radius: 2px; margin: 18px 0 6px; }
+  .meter .fill { height: 100%; border-radius: 2px; background: var(--neg); width: 0; transition: width .5s ease, background .3s; }
+  .meter .mark { position: absolute; top: -5px; width: 2px; height: 20px; background: var(--ink); }
+  .meter-legend { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--soft); }
+  .action { margin: 18px 0 4px; padding: 10px 0; border-top: 1px dashed #b9c0c9; border-bottom: 1px dashed #b9c0c9; font-size: 14px; }
+  .drivers-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); margin: 18px 0 4px; }
+  .drivers { list-style: none; padding: 0; margin: 8px 0 0; }
+  .drivers li { display: grid; grid-template-columns: 160px 1fr; gap: 10px; align-items: center; font-size: 12.5px; padding: 4px 0; }
+  .bar-track { position: relative; height: 9px; }
+  .bar-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #b9c0c9; }
+  .bar { position: absolute; top: 0; height: 100%; border-radius: 2px; }
+  .placeholder { color: var(--soft); font-size: 14px; }
+  .note { font-size: 12.5px; color: var(--soft); }
   .err { color: var(--neg); font-size: 14px; }
 
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { font-family: var(--mono); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
-  td.num, th.num { text-align: right; font-family: var(--mono); }
-  tr.best td { font-weight: 600; }
-  .tablewrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; }
-  .pill.yes { background: #dcefe2; color: #1f5a36; } .pill.no { background: #f6ddd4; color: #8a3519; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  thead th { background: #f3f5f8; font-family: var(--mono); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); }
+  tbody tr:hover td { background: #fafbfc; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: 700; }
+  tr.best td:first-child::after { content: "best"; margin-left: 8px; font-family: var(--mono); font-size: 11px; font-weight: 500; background: var(--accent); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12.5px; font-weight: 600; }
+  .pill.yes { background: #dff1e6; color: var(--pos); } .pill.no { background: #f8e1de; color: var(--neg); }
   .upload { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
   .upload input[type=file] { font: inherit; font-size: 14px; }
-  .note { font-size: 13.5px; color: var(--soft); }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
-  .stat { border-top: 3px solid var(--ink); padding-top: 10px; }
-  .stat b { display: block; font-family: var(--serif); font-size: 32px; font-weight: 500; color: var(--accent); line-height: 1.1; }
-  .stat span { font-size: 13.5px; color: var(--soft); }
-  footer { padding: 28px 0 40px; color: var(--soft); font-size: 13.5px; border-top: 1px solid var(--line); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .stat span { font-size: 13px; color: var(--soft); }
+  footer { padding: 26px 0 36px; color: var(--soft); font-size: 13.5px; }
 
   @media (max-width: 860px) {
-    .grid { grid-template-columns: 1fr; }
+    .intro, .grid { grid-template-columns: 1fr; }
     .stats { grid-template-columns: repeat(2, 1fr); }
+    .toplinks .hide-sm { display: none; }
   }
   @media (max-width: 520px) {
     form .fields { grid-template-columns: 1fr; }
     .drivers li { grid-template-columns: 120px 1fr; }
-    .result .prob { font-size: 52px; }
+    .result .prob { font-size: 50px; }
+    .logo-text { display: none; }
   }
 </style>
 </head>
 <body>
-<header>
+<div class="topbar">
   <div class="wrap">
-    <p class="kicker">Machine learning · scikit-learn · FastAPI</p>
-    <h1>Will this customer <em>come back</em> in 30 days?</h1>
-    <p class="sub">A logistic-regression model trained on 4,000 retail customers estimates the chance of a repeat purchase, shows what drives it, and suggests a loyalty reward or a win-back offer.</p>
-    <p class="toplinks">
-      <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">Code on GitHub ↗</a>
-      <a href="https://kunal-mittal-portfolio.vercel.app" target="_blank" rel="noreferrer">Kunal Mittal's portfolio ↗</a>
-      <a href="/docs" target="_blank" rel="noreferrer">API docs ↗</a>
-    </p>
+    <div class="logo"><span class="logo-mark">R</span><span class="logo-text">Repeat-Purchase Predictor</span></div>
+    <nav class="toplinks">
+      <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="/docs" target="_blank" rel="noreferrer" class="hide-sm">API docs</a>
+      <a href="https://kunal-mittal-portfolio.vercel.app" target="_blank" rel="noreferrer">By Kunal Mittal</a>
+    </nav>
+  </div>
+</div>
+
+<header class="wrap intro">
+  <div>
+    <span class="tag">scikit-learn · FastAPI</span>
+    <h1>Will this customer <span>come back</span> within 30 days?</h1>
+    <p>A logistic-regression model trained on 4,000 retail customers estimates the chance of a repeat purchase, shows what drives it, and suggests a loyalty reward or a win-back offer.</p>
+  </div>
+  <div class="intro-stats">
+    <div><b>7</b><span>models compared</span></div>
+    <div><b>5,000</b><span>customers (synthetic)</span></div>
+    <div><b>0.80</b><span>test ROC-AUC</span></div>
+    <div><b>0.75</b><span>recall on repeat buyers</span></div>
   </div>
 </header>
 
@@ -158,16 +197,16 @@
         </div>
       </form>
 
-      <div class="card result" id="result" aria-live="polite">
-        <p class="eyebrow">Prediction</p>
-        <p class="placeholder" id="placeholder">Pick a preset or press Predict to see the result.</p>
+      <div class="receipt result" id="result" aria-live="polite">
+        <div class="receipt-head"><span>Prediction</span><span>30-day outlook</span></div>
+        <p class="placeholder" id="placeholder">Pick a preset or press Predict to print a result.</p>
         <div id="output" hidden>
           <div class="prob" id="prob">–</div>
           <div class="verdict" id="verdict"></div>
           <div class="meter"><div class="fill" id="fill"></div><div class="mark" id="mark"></div></div>
           <div class="meter-legend"><span>0%</span><span id="markLabel">threshold</span><span>100%</span></div>
           <div class="action" id="action"></div>
-          <p class="eyebrow" style="margin-top:22px">What drove it</p>
+          <p class="drivers-title">What drove it</p>
           <ul class="drivers" id="drivers"></ul>
           <p class="note">Bars show each feature's push on the model's log-odds: <span style="color:var(--pos)">green raises</span>, <span style="color:var(--neg)">red lowers</span> the chance.</p>
         </div>
@@ -201,7 +240,7 @@
 </main>
 
 <footer>
-  <div class="wrap">Built by Kunal Mittal · <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">Source</a></div>
+  <div class="wrap">Built by <a href="https://kunal-mittal-portfolio.vercel.app" target="_blank" rel="noreferrer">Kunal Mittal</a> · <a href="https://github.com/Kunal039/retail-repeat-purchase-prediction" target="_blank" rel="noreferrer">Source</a></div>
 </footer>
 
 <script>
