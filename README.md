@@ -5,8 +5,6 @@
 
 Predicts whether a retail customer will buy again within the next **30 days**, so a store can send loyalty rewards to likely returners and win-back offers to customers who are drifting away.
 
-Built during a six-week Python, AI & ML internship at Scoobies (Optimal Digitech Pvt. Ltd.), June–July 2026.
-
 ## Results
 
 Seven classifiers were compared in one scikit-learn pipeline with stratified 5-fold cross-validation on 4,000 training customers, then evaluated on 1,000 held-out customers.
